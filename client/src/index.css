@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  scrollbar-color: #3a3d4a #14151a;
+}
+
+.ticket {
+  position: relative;
+  background: theme("colors.surface");
+  border: 1px solid theme("colors.line");
+  border-radius: 14px;
+}
+
+.ticket-notch {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  background: theme("colors.base");
+  border: 1px solid theme("colors.line");
+  border-radius: 999px;
+}
+
+.ticket-notch.left {
+  left: -11px;
+}
+.ticket-notch.right {
+  right: -11px;
+}
+
+.ticket-perforation {
+  border-left: 2px dashed theme("colors.line");
+}
+
+:focus-visible {
+  outline: 2px solid theme("colors.work");
+  outline-offset: 2px;
+}

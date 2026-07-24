@@ -1,0 +1,85 @@
+// Prisma schema — SQLite for local dev.
+// NOTE: SQLite has no native enum support, so Role/ServiceType/OrderStatus are
+// plain Strings here. The app only ever writes/reads the same fixed values
+// (e.g. "ADMIN", "FREELANCE", "PAID"), so nothing in the app code needs to change.
+// If you switch provider to "postgresql" (see bottom of this file), you can
+// optionally convert these back into real `enum` blocks — Postgres supports them.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("CUSTOMER") // "CUSTOMER" | "ADMIN"
+  createdAt DateTime @default(now())
+  orders    Order[]
+}
+
+model Service {
+  id           String      @id @default(cuid())
+  type         String // "FREELANCE" | "COURSE"
+  title        String
+  slug         String      @unique
+  summary      String
+  description  String
+  price        Int         // stored in cents
+  durationText String? // e.g. "2 weeks delivery" or "6 hours of video"
+  features     String      // JSON-encoded string array
+  imageEmoji   String      @default("✦")
+  active       Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  orderItems   OrderItem[]
+}
+
+model Coupon {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  percentOff Int
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  user            User        @relation(fields: [userId], references: [id])
+  userId          String
+  status          String      @default("PENDING") // "PENDING" | "PAID" | "FAILED" | "REFUNDED"
+  total           Int // cents (smallest currency unit)
+  couponCode      String?
+  paymentToken    String?     @unique // Safepay tracker token for this order's payment session
+  createdAt       DateTime    @default(now())
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  order     Order   @relation(fields: [orderId], references: [id])
+  orderId   String
+  service   Service @relation(fields: [serviceId], references: [id])
+  serviceId String
+  price     Int // price at time of purchase, cents
+  quantity  Int @default(1)
+}
+
+// ---------------------------------------------------------------------------
+// SWITCHING TO POSTGRES (for production):
+// 1. Change the datasource block above to:
+//      datasource db {
+//        provider = "postgresql"
+//        url      = env("DATABASE_URL")
+//      }
+// 2. Set DATABASE_URL in .env to your Postgres connection string, e.g.:
+//      DATABASE_URL="postgresql://user:password@host:5432/servicehub"
+// 3. Run: npx prisma generate && npx prisma db push
+// (Postgres DOES support enums, so at that point you could optionally change
+// the String fields above back to real `enum Role { CUSTOMER ADMIN }` etc.
+// It's not required — String works fine on Postgres too.)
+// ---------------------------------------------------------------------------
